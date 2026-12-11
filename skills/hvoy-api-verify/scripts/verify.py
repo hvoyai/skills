@@ -32,7 +32,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 CLIENT = f"hvoy-skill/{VERSION}"
 DEFAULT_API_BASE = "https://www.hvoyai.com/api/detection/v1"
 LANGS = ("zh", "en", "es", "ru")
