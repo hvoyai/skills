@@ -1,0 +1,10 @@
+{
+  "name": "hvoy-api-verify",
+  "description": "Check whether the model this session is using is genuine. Give another API address and key to check that API instead. Uses hvoyai.com's free daily checks.",
+  "version": "1.0.0",
+  "author": { "name": "hvoyai.com", "url": "https://www.hvoyai.com" },
+  "homepage": "https://www.hvoyai.com/skills",
+  "repository": "https://github.com/hvoyai/skills",
+  "license": "MIT",
+  "keywords": ["api", "verify", "relay", "model", "claude", "gpt", "gemini"]
+}
