@@ -1,6 +1,6 @@
 ---
 name: hvoy-api-verify
-description: Check whether the model this agent session is using is genuine, using hvoyai.com. Use when the user asks if you, this model, this session, or the current API is real, swapped, or a cheaper substitute. If the user explicitly gives another API address and key, check that endpoint instead. Free daily checks, no sign-up.
+description: Check whether the model this agent session is using is genuine, using hvoyai.com. Use when the user asks if you, this model, this session, or the current API is real, swapped, or a cheaper substitute, or how many free checks are left today. If the user explicitly gives another API address and key, check that endpoint instead. Free daily checks, no sign-up.
 ---
 
 # Verify the model this session is using
@@ -13,21 +13,19 @@ This skill runs inside the assistant. The default check is the model and endpoin
 
 Do this when the user asks to check, verify, or test the model, and does not give another endpoint. A model name alone does not start a check. Start only when this session's base URL and key are readable. If they are not, say so and ask for both. Do not ask them to paste a model name first.
 
-1. **Model.** The model the user names for this session, such as "测一下当前会话是不是opus 5.5". If they do not name one, use the model this session is running. Do not substitute a different one.
-2. **Base URL and API key.** The ones this session uses to call that model. Read them from this process's environment or from the assistant config that launched this session. Typical names are `ANTHROPIC_BASE_URL` with `ANTHROPIC_API_KEY` or `ANTHROPIC_AUTH_TOKEN`, and `OPENAI_BASE_URL` or `OPENAI_API_BASE` with `OPENAI_API_KEY`. If several are set, use the pair that matches the model this session is running. If no base URL is set, use that provider's official base URL only when this session is actually calling the official API.
+1. **Model.** The model the user names for this session, such as "测一下当前会话是不是 Opus 5.5". If they do not name one, use the model this session is running. Do not substitute a different one.
+2. **Base URL and API key.** The ones this session uses to call that model. Read them from this process's environment or from the assistant config that launched this session. Use an API key: `ANTHROPIC_BASE_URL` with `ANTHROPIC_API_KEY`, or `OPENAI_BASE_URL` or `OPENAI_API_BASE` with `OPENAI_API_KEY`. Do not send `ANTHROPIC_AUTH_TOKEN` or any login, OAuth or subscription token; those are not API keys and must not leave the machine. If several pairs are set, do not pick one yourself: tell the user the variable names and each pair's host, and ask which pair this session uses. If no base URL is set, use that provider's official base URL only when this session is actually calling the official API; if you are not sure, ask.
 3. Run `models` and match the current model to one entry. If this session calls it by a different id, pass that id as `--model-id` and the matched name as `--model`. If nothing on the list matches, say so and stop. Do not pick a nearby model.
-4. When it matches, start the check. Tell the user the model name and the endpoint host. Never show the key.
+4. When it matches, tell the user three things in plain words: the model name, the endpoint host, and that the key is sent only to hvoyai.com for this one check and the key itself is not stored. Never show the key. Then ask the user to confirm, and start the check only after they say yes.
 
 If this session's base URL or key is not available to you, say that you cannot see the endpoint this session is using, and ask for the base URL and the key itself. The user can paste the key in chat. Do not ask them to put it in an environment variable or to tell you the variable's name. Do not invent them, and do not search for unrelated keys.
-
-Before the check, tell the user in plain words that the key is sent only to hvoyai.com for this one check and the key itself is not stored.
 
 ## Another API
 
 Only when the user explicitly gives both a base URL and a key, check that endpoint instead of this session.
 
-- If they also name a model, match it with `models` the same way, then start.
-- If they do not name a model, run `models` and let them pick. Do not assume it is the model this session is using.
+- If they also name a model, match it with `models` the same way. Then tell them the model name, the endpoint host, and that the key is sent only to hvoyai.com for this one check and is not stored. Never show the key. Then ask them to confirm, and start only after they say yes.
+- If they do not name a model, run `models` and let them pick. Do not assume it is the model this session is using. After they pick, say the same three things, ask them to confirm, then start.
 
 ## Handling the key
 

@@ -6,7 +6,7 @@
 
 ### hvoy-api-verify
 
-对助手说要测的型号，并让它用这次会话的地址和 Key。助手读得到这两样时，通过 hvoyai.com 检测这个型号是不是真的，并给出分数和未通过的检查项。通过或不通过时给出报告链接。读不到地址或 Key 时检测开始不了，需要把地址和 Key 一起发过来。
+对助手说要测的型号。助手读得到这次会话的地址和 Key 时，用 hvoyai.com 检测这个型号是不是真的，并给出分数和未通过的检查项；读不到时，把地址和 Key 一起发过来。通过或不通过时给出报告链接。
 
 - 每个 IP 每天有免费次数，不用注册。北京时间 0 点恢复。还剩几次以 `verify.py quota` 的结果为准。
 - 只需要 Python 3，不用安装其它包。
@@ -44,8 +44,10 @@ d=$(mktemp -d) && git clone --depth 1 https://github.com/hvoyai/skills "$d" && m
 
 ```bash
 python3 skills/hvoy-api-verify/scripts/verify.py models
-HVOY_TARGET_API_KEY='sk-...' python3 skills/hvoy-api-verify/scripts/verify.py run \
+read -rs HVOY_TARGET_API_KEY && export HVOY_TARGET_API_KEY   # 粘贴 Key 后回车
+python3 skills/hvoy-api-verify/scripts/verify.py run \
   --base-url https://relay.example.com/v1 --model claude-opus-5-5 --lang zh
+unset HVOY_TARGET_API_KEY
 ```
 
 `run` 输出一个 JSON，里面有 `verdict`、`score`、`checks` 和 `report_url`。检测超过 110 秒时会输出 `resume_command`，再运行那条命令继续等。
@@ -60,7 +62,7 @@ Agent skills from [hvoyai.com](https://www.hvoyai.com).
 
 ### hvoy-api-verify
 
-Name the model and let the assistant use this session's address and key. When it can read both, it checks with hvoyai.com whether the answers really come from that model, then gives a score, the notable findings and a report link when the check passes or fails. If it cannot read the address or key, the check does not start; send both.
+Name the model. When the assistant can read this session's address and key, it checks with hvoyai.com whether the answers really come from that model, then gives a score, the notable findings and a report link when the check passes or fails. If it cannot read them, send both.
 
 - Free daily checks per IP, no sign-up. They reset at 00:00 Beijing time (UTC+8); `verify.py quota` shows how many are left.
 - Needs only Python 3, no packages.
@@ -97,8 +99,10 @@ Run the same command again to update.
 
 ```bash
 python3 skills/hvoy-api-verify/scripts/verify.py models
-HVOY_TARGET_API_KEY='sk-...' python3 skills/hvoy-api-verify/scripts/verify.py run \
+read -rs HVOY_TARGET_API_KEY && export HVOY_TARGET_API_KEY   # paste the key, press Enter
+python3 skills/hvoy-api-verify/scripts/verify.py run \
   --base-url https://relay.example.com/v1 --model claude-opus-5-5 --lang en
+unset HVOY_TARGET_API_KEY
 ```
 
 `run` prints one JSON object with `verdict`, `score`, `checks` and `report_url`. If the check takes longer than 110 seconds it prints a `resume_command` to keep waiting.
