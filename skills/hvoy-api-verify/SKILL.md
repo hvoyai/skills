@@ -11,14 +11,14 @@ This skill runs inside the assistant. The default check is the model and endpoin
 
 ## Default: this session
 
-Do this when the user asks to check, verify, or test the model, and does not give another endpoint. Start the check. Do not ask them to paste an address, a key, or a model name first.
+Do this when the user asks to check, verify, or test the model, and does not give another endpoint. A model name alone does not start a check. Start only when this session's base URL and key are readable. If they are not, say so and ask for both. Do not ask them to paste a model name first.
 
-1. **Model.** The model the user names for this session, such as "测一下当前会话是不是opus 5.5" or "check whether this session is opus 5.5". If they do not name one, use the model this session is running. Do not substitute a different one.
+1. **Model.** The model the user names for this session, such as "测一下当前会话是不是opus 5.5". If they do not name one, use the model this session is running. Do not substitute a different one.
 2. **Base URL and API key.** The ones this session uses to call that model. Read them from this process's environment or from the assistant config that launched this session. Typical names are `ANTHROPIC_BASE_URL` with `ANTHROPIC_API_KEY` or `ANTHROPIC_AUTH_TOKEN`, and `OPENAI_BASE_URL` or `OPENAI_API_BASE` with `OPENAI_API_KEY`. If several are set, use the pair that matches the model this session is running. If no base URL is set, use that provider's official base URL only when this session is actually calling the official API.
 3. Run `models` and match the current model to one entry. If this session calls it by a different id, pass that id as `--model-id` and the matched name as `--model`. If nothing on the list matches, say so and stop. Do not pick a nearby model.
 4. When it matches, start the check. Tell the user the model name and the endpoint host. Never show the key.
 
-If this session's base URL or key is not available to you, say that you cannot see the endpoint this session is using, and ask for them only then. Do not invent them, and do not search for unrelated keys.
+If this session's base URL or key is not available to you, say that you cannot see the endpoint this session is using, and ask for the base URL and the key itself. The user can paste the key in chat. Do not ask them to put it in an environment variable or to tell you the variable's name. Do not invent them, and do not search for unrelated keys.
 
 Before the check, tell the user in plain words that the key is sent only to hvoyai.com for this one check and the key itself is not stored.
 
@@ -31,8 +31,10 @@ Only when the user explicitly gives both a base URL and a key, check that endpoi
 
 ## Handling the key
 
+The user can paste the key directly in chat. That is enough. Do not ask them to store it in an environment variable or to name the variable that holds it.
+
 - Never repeat the key in your replies, never put it in a command-line argument, never write it to a file.
-- Give it to the script through the `HVOY_TARGET_API_KEY` environment variable for that one command, or on standard input.
+- You pass it to the script yourself, for that one command only: set `HVOY_TARGET_API_KEY` on the command, or send it on standard input. The user does not set this variable.
 - If the user pasted the key in chat, use it as given; do not ask them to paste it again.
 
 ## Commands

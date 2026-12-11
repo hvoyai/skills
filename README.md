@@ -6,7 +6,7 @@
 
 ### hvoy-api-verify
 
-对助手说「测一下当前会话是不是opus 5.5」。助手用这次会话自己的地址和 Key，通过 hvoyai.com 检测这个型号是不是真的，并给出分数和未通过的检查项。通过或不通过时给出报告链接。只有另外给出 API 地址和 Key，才会改测那个接口。
+对助手说要测的型号，并让它用这次会话的地址和 Key。助手读得到这两样时，通过 hvoyai.com 检测这个型号是不是真的，并给出分数和未通过的检查项。通过或不通过时给出报告链接。读不到地址或 Key 时检测开始不了，需要把地址和 Key 一起发过来。
 
 - 每个 IP 每天有免费次数，不用注册。北京时间 0 点恢复。还剩几次以 `verify.py quota` 的结果为准。
 - 只需要 Python 3，不用安装其它包。
@@ -60,7 +60,7 @@ Agent skills from [hvoyai.com](https://www.hvoyai.com).
 
 ### hvoy-api-verify
 
-Ask your AI assistant *"Check whether this session is opus 5.5."* It checks the endpoint this session is already using, with hvoyai.com: whether the answers really come from that model, a score, the notable findings and a report link when the check passes or fails. Send another API address and key only when you want a different API checked.
+Name the model and let the assistant use this session's address and key. When it can read both, it checks with hvoyai.com whether the answers really come from that model, then gives a score, the notable findings and a report link when the check passes or fails. If it cannot read the address or key, the check does not start; send both.
 
 - Free daily checks per IP, no sign-up. They reset at 00:00 Beijing time (UTC+8); `verify.py quota` shows how many are left.
 - Needs only Python 3, no packages.
