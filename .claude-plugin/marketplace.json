@@ -7,7 +7,7 @@
       "name": "hvoy-api-verify",
       "source": "./",
       "description": "Check whether the model this session is using is genuine. Give another API address and key to check that API instead. Uses hvoyai.com's free daily checks.",
-      "version": "1.0.0"
+      "version": "1.0.1"
     }
   ]
 }

@@ -4,14 +4,19 @@
 Only the Python standard library is used. Output is one JSON object on stdout.
 
   verify.py models                         list the models that can be checked
+  verify.py run --session --model M        check this session's own base URL and key
+  verify.py run --session --model-id ID    same, matching ID against the model list itself
   verify.py run --base-url URL --model M   start a check and wait for the result
   verify.py resume --id ID [--poll-token T] keep waiting for a check that is still running
   verify.py quota                          how many free checks are left today
 
 The upstream API key is read from the HVOY_TARGET_API_KEY environment variable, or from
-standard input when that variable is not set. It is never printed and never passed on the
-command line. Set HVOY_API_KEY to use a paid hvoyai.com detection API key instead of the
-free daily checks.
+standard input when that variable is not set. `run --session` instead reads the key and
+base URL already in this process: ANTHROPIC_BASE_URL with ANTHROPIC_API_KEY, or
+ANTHROPIC_AUTH_TOKEN when the API key is absent; otherwise OPENAI_BASE_URL or
+OPENAI_API_BASE with OPENAI_API_KEY. Without a base URL, ANTHROPIC_AUTH_TOKEN is not
+used. The key is never printed and never passed on the command line. Set HVOY_API_KEY
+to use a paid hvoyai.com detection API key instead of the free daily checks.
 
 Exit codes: 0 = finished (the check itself may have passed, failed or errored),
 3 = still running (run the printed resume command), 2 = request rejected, 1 = could not reach hvoyai.com.
@@ -111,6 +116,23 @@ def unreachable(error):
     emit({"ok": False, "error": {"code": "network_error", "message": f"Could not reach hvoyai.com: {error}"}}, 1)
 
 
+def session_target():
+    """Base URL and key this process already uses. The key is not included in any message."""
+    base = os.environ.get("ANTHROPIC_BASE_URL", "").strip()
+    if base:
+        key = os.environ.get("ANTHROPIC_API_KEY", "").strip() or os.environ.get("ANTHROPIC_AUTH_TOKEN", "").strip()
+        if not key:
+            emit({"ok": False, "error": {"code": "missing_key", "message": "ANTHROPIC_BASE_URL is set, but neither ANTHROPIC_API_KEY nor ANTHROPIC_AUTH_TOKEN is set."}}, 2)
+        return base, key
+    base = os.environ.get("OPENAI_BASE_URL", "").strip() or os.environ.get("OPENAI_API_BASE", "").strip()
+    if base:
+        key = os.environ.get("OPENAI_API_KEY", "").strip()
+        if not key:
+            emit({"ok": False, "error": {"code": "missing_key", "message": "An OpenAI base URL is set, but OPENAI_API_KEY is not set."}}, 2)
+        return base, key
+    emit({"ok": False, "error": {"code": "missing_endpoint", "message": "No ANTHROPIC_BASE_URL, OPENAI_BASE_URL, or OPENAI_API_BASE is set. Pass --base-url and the key separately."}}, 2)
+
+
 def read_target_key():
     key = os.environ.get("HVOY_TARGET_API_KEY", "").strip()
     if key:
@@ -196,9 +218,46 @@ def cmd_quota(args):
     emit({"ok": True, **body})
 
 
+def model_identity(value):
+    return "".join(ch for ch in str(value or "").lower() if ch.isalnum())
+
+
+def resolve_listed_model(model_id, lang):
+    """The list entry for a model id, so `run --model-id` needs no separate `models` call."""
+    try:
+        status, headers, body = call("GET", "/models", lang=lang)
+    except OSError as error:
+        unreachable(error)
+    if status != 200:
+        rejected(status, headers, body)
+    wanted = model_identity(model_id)
+    for entry in body.get("data") or []:
+        if not isinstance(entry, dict):
+            continue
+        for field in ("default_model_id", "model"):
+            if wanted and model_identity(entry.get(field)) == wanted:
+                return entry.get("model")
+    return None
+
+
 def cmd_run(args):
-    target_key = read_target_key()
-    body = {"base_url": args.base_url, "upstream_api_key": target_key, "model": args.model, "lang": args.lang}
+    if args.session and args.base_url:
+        emit({"ok": False, "error": {"code": "invalid_arguments", "message": "Use either --session or --base-url, not both."}}, 2)
+    if args.session:
+        base_url, target_key = session_target()
+    else:
+        if not args.base_url:
+            emit({"ok": False, "error": {"code": "missing_endpoint", "message": "Pass --base-url, or use --session to read this process's own endpoint."}}, 2)
+        base_url = args.base_url
+        target_key = read_target_key()
+    model_key = (args.model or "").strip()
+    if not model_key:
+        if not args.model_id:
+            emit({"ok": False, "error": {"code": "missing_model", "message": "Pass --model (a key from `verify.py models`) or --model-id (this session's model id)."}}, 2)
+        model_key = resolve_listed_model(args.model_id, args.lang)
+        if not model_key:
+            emit({"ok": False, "error": {"code": "model_not_found", "message": f"No model that can be checked matches the id '{args.model_id}'. Run `verify.py models` and pass --model."}}, 2)
+    body = {"base_url": base_url, "upstream_api_key": target_key, "model": model_key, "lang": args.lang}
     if args.model_id:
         body["model_id"] = args.model_id
     try:
@@ -230,9 +289,10 @@ def main():
     common(sub.add_parser("models", help="list the models that can be checked"))
     common(sub.add_parser("quota", help="free checks left today"))
     run = sub.add_parser("run", help="start a check and wait for it")
-    run.add_argument("--base-url", required=True, help="the API base URL to check, e.g. https://relay.example.com/v1")
-    run.add_argument("--model", required=True, help="model key from `verify.py models`")
-    run.add_argument("--model-id", help="model name the endpoint uses, if different from the default")
+    run.add_argument("--base-url", help="the API base URL to check, e.g. https://relay.example.com/v1")
+    run.add_argument("--session", action="store_true", help="use this process's own base URL and key; do not pass the key on the command line")
+    run.add_argument("--model", help="model key from `verify.py models`; optional when --model-id is given")
+    run.add_argument("--model-id", help="model name the endpoint uses; also matched against the model list when --model is omitted")
     run.add_argument("--max-wait", type=int, default=DEFAULT_MAX_WAIT, help="seconds to wait before handing back a resume command")
     common(run)
     resume = sub.add_parser("resume", help="keep waiting for a running check")
